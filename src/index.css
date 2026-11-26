@@ -9,46 +9,69 @@
     /* Base colors - Pure minimalist palette */
     --background: 0 0% 100%;
     --foreground: 0 0% 9%;
-    
+
     /* Surface colors */
     --card: 0 0% 100%;
     --card-foreground: 0 0% 9%;
-    
+
     --popover: 0 0% 100%;
     --popover-foreground: 0 0% 9%;
-    
+
     /* Primary - Deep black for main actions */
     --primary: 0 0% 9%;
     --primary-foreground: 0 0% 98%;
-    
+
     /* Secondary - Light gray for subtle elements */
     --secondary: 0 0% 96%;
     --secondary-foreground: 0 0% 9%;
-    
+
     /* Muted - Mid grays for secondary content */
     --muted: 0 0% 96%;
     --muted-foreground: 0 0% 45%;
-    
+
     /* Accent - Slightly darker gray for highlights */
     --accent: 0 0% 94%;
     --accent-foreground: 0 0% 9%;
-    
+
     /* States */
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
-    
+
     /* Borders and inputs */
     --border: 0 0% 90%;
     --input: 0 0% 90%;
     --ring: 0 0% 9%;
-    
+
     /* Geometry */
     --radius: 0.375rem;
-    
+
     /* Custom design tokens */
     --shadow-soft: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px 0 rgb(0 0 0 / 0.06);
     --shadow-medium: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -1px rgb(0 0 0 / 0.06);
     --transition-smooth: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .dark {
+    --background: 0 0% 7%;
+    --foreground: 0 0% 96%;
+    --card: 0 0% 11%;
+    --card-foreground: 0 0% 96%;
+    --popover: 0 0% 11%;
+    --popover-foreground: 0 0% 96%;
+    --primary: 0 0% 96%;
+    --primary-foreground: 0 0% 9%;
+    --secondary: 0 0% 18%;
+    --secondary-foreground: 0 0% 96%;
+    --muted: 0 0% 18%;
+    --muted-foreground: 0 0% 65%;
+    --accent: 0 0% 20%;
+    --accent-foreground: 0 0% 96%;
+    --destructive: 0 62% 45%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 22%;
+    --input: 0 0% 22%;
+    --ring: 0 0% 83%;
+    --radius: 0.375rem;
   }
 }
 
@@ -66,15 +89,15 @@
   .link-input {
     @apply w-full px-4 py-3 text-base border border-border rounded-md bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-all duration-150;
   }
-  
+
   .selector-button {
     @apply inline-flex items-center justify-center px-4 py-2 text-sm font-medium border border-border rounded-md bg-background text-foreground hover:bg-accent hover:text-accent-foreground transition-all duration-150 data-[selected=true]:bg-primary data-[selected=true]:text-primary-foreground;
   }
-  
+
   .send-button {
     @apply inline-flex items-center justify-center w-12 h-12 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2;
   }
-  
+
   .result-card {
     @apply p-6 bg-card border border-border rounded-lg shadow-sm;
   }

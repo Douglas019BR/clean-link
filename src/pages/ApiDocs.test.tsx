@@ -1,0 +1,31 @@
+import { render, screen } from "@testing-library/react";
+import { ThemeProvider } from "next-themes";
+import { describe, expect, it, vi } from "vitest";
+import spec from "../../docs/openapi.json";
+
+vi.mock("swagger-ui-react", () => ({
+  default: ({ spec: doc }: { spec: { info: { title: string } } }) => (
+    <div data-testid="swagger">{doc.info.title}</div>
+  ),
+}));
+
+import ApiDocs from "./ApiDocs";
+
+describe("ApiDocs", () => {
+  it("renders the OpenAPI specification", () => {
+    render(
+      <ThemeProvider attribute="class">
+        <ApiDocs />
+      </ThemeProvider>,
+    );
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("API reference");
+    expect(screen.getByTestId("swagger")).toHaveTextContent("LinkShort API");
+  });
+
+  it("documents the create and resolve endpoints", () => {
+    expect(spec.openapi).toBe("3.1.0");
+    expect(Object.keys(spec.paths)).toEqual(["/api/links", "/{code}"]);
+    expect(spec.paths["/api/links"].post.operationId).toBe("createLink");
+    expect(spec.paths["/{code}"].get.parameters[0].name).toBe("code");
+  });
+});
