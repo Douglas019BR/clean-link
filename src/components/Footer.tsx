@@ -9,7 +9,7 @@ const Footer = () => {
             <p className="text-sm font-medium text-foreground">Google Ads</p>
           </div>
         </div>
-        
+
         {/* Footer content */}
         <div className="mt-6 text-center">
           <p className="text-sm text-muted-foreground">

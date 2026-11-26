@@ -108,7 +108,9 @@ const ResultCard = ({ result }: ResultCardProps) => {
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={() => window.open(safeHref(result.shortUrl) as string, "_blank")}
+                onClick={() =>
+                  window.open(safeHref(result.shortUrl) as string, "_blank", "noopener,noreferrer")
+                }
                 className="shrink-0"
               >
                 <ExternalLink className="w-4 h-4" />

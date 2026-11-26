@@ -11,41 +11,29 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      <Header 
-        onProfileClick={() => setShowLogin(true)}
-        onPlansClick={() => setShowPlans(true)}
-      />
-      
+      <Header onProfileClick={() => setShowLogin(true)} onPlansClick={() => setShowPlans(true)} />
+
       <main className="flex-1 flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-4xl mx-auto text-center space-y-8">
           {/* Hero Section */}
           <div className="space-y-4">
-            <h1 className="text-4xl md:text-5xl font-bold text-foreground">
-              Encurte seus links
-            </h1>
+            <h1 className="text-4xl md:text-5xl font-bold text-foreground">Encurte seus links</h1>
             <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-              Transforme URLs longas em links curtos e elegantes. 
-              Gere QR Codes instantaneamente.
+              Transforme URLs longas em links curtos e elegantes. Gere QR Codes instantaneamente.
             </p>
           </div>
-          
+
           {/* Link Shortener Component */}
           <LinkShortener />
         </div>
       </main>
-      
+
       <Footer />
-      
+
       {/* Modals */}
-      <PlansModal 
-        open={showPlans} 
-        onOpenChange={setShowPlans} 
-      />
-      
-      <LoginModal 
-        open={showLogin} 
-        onOpenChange={setShowLogin} 
-      />
+      <PlansModal open={showPlans} onOpenChange={setShowPlans} />
+
+      <LoginModal open={showLogin} onOpenChange={setShowLogin} />
     </div>
   );
 };

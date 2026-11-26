@@ -1,9 +1,3 @@
 node_modules
 dist
 src/components/ui
-src/components/Footer.tsx
-src/components/LoginModal.tsx
-src/components/PlansModal.tsx
-src/pages/Index.tsx
-src/pages/NotFound.tsx
-index.html
