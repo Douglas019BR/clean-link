@@ -3,6 +3,8 @@ import { API_URL, PUBLIC_URL, resolvedShortUrl, shortenUrl } from "./api";
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  vi.resetModules();
 });
 
 describe("shortenUrl", () => {
@@ -84,5 +86,22 @@ describe("resolvedShortUrl", () => {
     expect(resolvedShortUrl({ code: "abc", shortUrl: "https://sho.rt/abc" })).toBe(
       "https://sho.rt/abc",
     );
+  });
+});
+
+describe("deployment configuration", () => {
+  it("maps VITE_API_URL=/ to same-origin requests", async () => {
+    vi.stubEnv("VITE_API_URL", "/");
+    vi.resetModules();
+    const config = await import("./api");
+    expect(config.API_URL).toBe("");
+  });
+
+  it("defaults the public host to the current origin", async () => {
+    vi.stubEnv("VITE_API_URL", "");
+    vi.stubEnv("VITE_PUBLIC_URL", "");
+    vi.resetModules();
+    const config = await import("./api");
+    expect(config.PUBLIC_URL).toBe(window.location.origin);
   });
 });
