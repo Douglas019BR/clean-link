@@ -1,9 +1,9 @@
 import { buildShortUrl } from "./url";
 
-export const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:8000").replace(
-  /\/+$/,
-  "",
-);
+const configuredApi = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+const localDefault = import.meta.env.DEV ? "http://localhost:8000" : "";
+
+export const API_URL = configuredApi || localDefault;
 
 export const PUBLIC_URL = (
   import.meta.env.VITE_PUBLIC_URL ||
@@ -29,12 +29,19 @@ export function resolvedShortUrl(data: ShortenResponse): string {
 }
 
 export async function shortenUrl({ url, alias }: ShortenRequest): Promise<ShortenResponse> {
+  if (!API_URL) throw new Error("Configure VITE_API_URL before using the API");
+
   const body: ShortenRequest = { url };
   if (alias) body.alias = alias;
 
+  const idempotencyKey = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+
   const response = await fetch(`${API_URL}/api/links`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "Idempotency-Key": idempotencyKey,
+    },
     body: JSON.stringify(body),
   });
 

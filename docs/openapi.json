@@ -18,6 +18,15 @@
         "tags": ["Links"],
         "summary": "Create a short link",
         "operationId": "createLink",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Client-generated key so retries do not create duplicate links.",
+            "schema": { "type": "string" }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {

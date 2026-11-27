@@ -10,11 +10,7 @@ function makeStorage() {
   };
 }
 
-const entry = (code: string, shortUrl: string) => ({
-  code,
-  shortUrl,
-  url: `https://example.com/${code}`,
-});
+const entry = (code: string, shortUrl: string) => ({ code, shortUrl });
 
 describe("recent links history", () => {
   let storage: ReturnType<typeof makeStorage>;
@@ -48,13 +44,13 @@ describe("recent links history", () => {
   });
 
   it("ignores entries without a code or short URL", () => {
-    expect(saveRecentLink({ code: "", shortUrl: "", url: "" }, storage)).toEqual([]);
+    expect(saveRecentLink({ code: "", shortUrl: "" }, storage)).toEqual([]);
     expect(readRecentLinks(storage)).toEqual([]);
   });
 
   it("clears the history", () => {
     saveRecentLink(entry("one", "url"), storage);
-    clearRecentLinks(storage);
+    expect(clearRecentLinks(storage)).toBe(true);
     expect(readRecentLinks(storage)).toEqual([]);
   });
 });

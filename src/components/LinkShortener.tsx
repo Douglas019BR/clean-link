@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Send, Link, QrCode, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,7 +7,13 @@ import ResultCard from "./ResultCard";
 import RecentLinks from "./RecentLinks";
 import { shortenUrl, resolvedShortUrl } from "@/lib/api";
 import { normalizeUrl } from "@/lib/url";
-import { clearRecentLinks, readRecentLinks, saveRecentLink, type RecentLink } from "@/lib/history";
+import {
+  clearRecentLinks,
+  readRecentLinks,
+  RECENT_LINKS_KEY,
+  saveRecentLink,
+  type RecentLink,
+} from "@/lib/history";
 
 interface ShortenResult {
   originalUrl: string;
@@ -22,6 +28,17 @@ const LinkShortener = () => {
   const [result, setResult] = useState<ShortenResult | null>(null);
   const [links, setLinks] = useState<RecentLink[]>(() => readRecentLinks());
   const [isProcessing, setIsProcessing] = useState(false);
+  const generationRef = useRef(0);
+
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key === null || event.key === RECENT_LINKS_KEY) {
+        setLinks(readRecentLinks());
+      }
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,6 +63,7 @@ const LinkShortener = () => {
     }
 
     setIsProcessing(true);
+    const generation = generationRef.current;
 
     try {
       const next: ShortenResult = { originalUrl: normalized };
@@ -55,13 +73,14 @@ const LinkShortener = () => {
         const shortUrl = resolvedShortUrl(data);
         if (!shortUrl) throw new Error("Resposta inesperada do servidor.");
         next.shortUrl = shortUrl;
-        setLinks(
-          saveRecentLink({
-            code: data.code || "",
-            shortUrl,
-            url: data.url || normalized,
-          }),
-        );
+        if (generation === generationRef.current) {
+          setLinks(
+            saveRecentLink({
+              code: data.code || "",
+              shortUrl,
+            }),
+          );
+        }
       }
 
       if (generateQR) {
@@ -92,8 +111,16 @@ const LinkShortener = () => {
   };
 
   const handleClear = () => {
-    clearRecentLinks();
-    setLinks([]);
+    generationRef.current += 1;
+    const removed = clearRecentLinks();
+    setLinks(readRecentLinks());
+    if (!removed) {
+      toast({
+        title: "Não foi possível limpar o histórico",
+        description: "Os links salvos podem permanecer neste navegador.",
+        variant: "destructive",
+      });
+    }
   };
 
   return (
