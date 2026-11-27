@@ -1,0 +1,44 @@
+{$DOMAIN:localhost} {
+  root * /srv
+  encode zstd gzip
+
+  header {
+    X-Content-Type-Options nosniff
+    X-Frame-Options DENY
+    Referrer-Policy strict-origin-when-cross-origin
+    -Server
+  }
+
+  request_body {
+    max_size 1MB
+  }
+
+  handle /api/* {
+    reverse_proxy backend:8000
+  }
+
+  handle /api-docs {
+    try_files {path} /index.html
+    file_server
+  }
+
+  @short {
+    path_regexp short ^/[A-Za-z0-9_-]{3,32}$
+  }
+
+  handle @short {
+    reverse_proxy backend:8000
+  }
+
+  handle {
+    try_files {path} {path}/ /index.html
+    file_server
+  }
+
+  log {
+    output stdout
+    format json {
+      time_format rfc3339
+    }
+  }
+}

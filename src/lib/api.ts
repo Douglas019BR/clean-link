@@ -1,15 +1,15 @@
 import { buildShortUrl } from "./url";
 
-const configuredApi = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+const rawApi = (import.meta.env.VITE_API_URL || "").trim();
 const localDefault = import.meta.env.DEV ? "http://localhost:8000" : "";
 
-export const API_URL = configuredApi || localDefault;
+export const API_URL = rawApi === "/" ? "" : rawApi.replace(/\/+$/, "") || localDefault;
 
-export const PUBLIC_URL = (
-  import.meta.env.VITE_PUBLIC_URL ||
-  import.meta.env.VITE_API_URL ||
-  "http://localhost:8000"
-).replace(/\/+$/, "");
+const configuredPublic = (import.meta.env.VITE_PUBLIC_URL || "").trim().replace(/\/+$/, "");
+
+export const PUBLIC_URL =
+  configuredPublic ||
+  (typeof window !== "undefined" ? window.location.origin : "http://localhost:8000");
 
 export interface ShortenRequest {
   url: string;
@@ -29,8 +29,6 @@ export function resolvedShortUrl(data: ShortenResponse): string {
 }
 
 export async function shortenUrl({ url, alias }: ShortenRequest): Promise<ShortenResponse> {
-  if (!API_URL) throw new Error("Configure VITE_API_URL before using the API");
-
   const body: ShortenRequest = { url };
   if (alias) body.alias = alias;
 

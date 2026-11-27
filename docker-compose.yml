@@ -1,0 +1,32 @@
+services:
+  caddy:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  backend:
+    image: ${BACKEND_IMAGE:-linkshort-backend:latest}
+    restart: unless-stopped
+    environment:
+      PORT: 8000
+    volumes:
+      - backend_data:/data
+    logging: *logging
+
+volumes:
+  caddy_data:
+  caddy_config:
+  backend_data:

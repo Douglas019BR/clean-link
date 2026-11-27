@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { API_URL, shortenUrl } from "./api";
+import { API_URL, PUBLIC_URL, resolvedShortUrl, shortenUrl } from "./api";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -72,5 +72,17 @@ describe("shortenUrl", () => {
     );
 
     await expect(shortenUrl({ url: "https://example.com" })).rejects.toThrow("status 503");
+  });
+});
+
+describe("resolvedShortUrl", () => {
+  it("uses the configured public host when the API omits shortUrl", () => {
+    expect(resolvedShortUrl({ code: "abc123" })).toBe(`${PUBLIC_URL}/abc123`);
+  });
+
+  it("keeps an explicit shortUrl", () => {
+    expect(resolvedShortUrl({ code: "abc", shortUrl: "https://sho.rt/abc" })).toBe(
+      "https://sho.rt/abc",
+    );
   });
 });
