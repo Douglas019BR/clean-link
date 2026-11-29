@@ -19,7 +19,7 @@ const PlansModal = ({ open, onOpenChange }: PlansModalProps) => {
         { text: "Contém anúncios", included: false, note: true },
         { text: "Sem contador de cliques", included: false },
         { text: "Customização de links", included: false },
-      ]
+      ],
     },
     {
       name: "Pro",
@@ -32,8 +32,8 @@ const PlansModal = ({ open, onOpenChange }: PlansModalProps) => {
         { text: "Contador de cliques detalhado", included: true },
         { text: "Sem anúncios", included: true },
         { text: "Suporte prioritário", included: true },
-      ]
-    }
+      ],
+    },
   ];
 
   return (
@@ -44,15 +44,13 @@ const PlansModal = ({ open, onOpenChange }: PlansModalProps) => {
             Escolha seu plano
           </DialogTitle>
         </DialogHeader>
-        
+
         <div className="grid md:grid-cols-2 gap-6 mt-6">
           {plans.map((plan) => (
             <div
               key={plan.name}
               className={`relative p-6 rounded-lg border ${
-                plan.popular 
-                  ? 'border-primary bg-primary/5' 
-                  : 'border-border bg-card'
+                plan.popular ? "border-primary bg-primary/5" : "border-border bg-card"
               }`}
             >
               {plan.popular && (
@@ -62,12 +60,12 @@ const PlansModal = ({ open, onOpenChange }: PlansModalProps) => {
                   </span>
                 </div>
               )}
-              
+
               <div className="text-center mb-6">
                 <h3 className="text-xl font-bold text-foreground mb-2">{plan.name}</h3>
                 <div className="text-3xl font-bold text-foreground">{plan.price}</div>
               </div>
-              
+
               <ul className="space-y-3 mb-6">
                 {plan.features.map((feature, index) => (
                   <li key={index} className="flex items-center space-x-3">
@@ -80,29 +78,28 @@ const PlansModal = ({ open, onOpenChange }: PlansModalProps) => {
                     ) : (
                       <XIcon className="w-5 h-5 text-muted-foreground shrink-0" />
                     )}
-                    <span className={`text-sm ${
-                      feature.included 
-                        ? 'text-foreground' 
-                        : feature.note 
-                          ? 'text-orange-600' 
-                          : 'text-muted-foreground'
-                    }`}>
+                    <span
+                      className={`text-sm ${
+                        feature.included
+                          ? "text-foreground"
+                          : feature.note
+                            ? "text-orange-600"
+                            : "text-muted-foreground"
+                      }`}
+                    >
                       {feature.text}
                     </span>
                   </li>
                 ))}
               </ul>
-              
-              <Button 
-                className="w-full"
-                variant={plan.popular ? "default" : "outline"}
-              >
+
+              <Button className="w-full" variant={plan.popular ? "default" : "outline"}>
                 {plan.name === "Free" ? "Começar Grátis" : "Assinar Pro"}
               </Button>
             </div>
           ))}
         </div>
-        
+
         <div className="mt-8 text-center text-sm text-muted-foreground">
           <p>Todos os planos incluem suporte básico e atualizações gratuitas.</p>
         </div>

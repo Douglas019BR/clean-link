@@ -25,14 +25,12 @@ const LoginModal = ({ open, onOpenChange }: LoginModalProps) => {
     setTimeout(() => {
       setIsLoading(false);
       onOpenChange(false);
-      
+
       toast({
         title: isLogin ? "Login realizado!" : "Conta criada!",
-        description: isLogin 
-          ? "Bem-vindo de volta!" 
-          : "Sua conta foi criada com sucesso.",
+        description: isLogin ? "Bem-vindo de volta!" : "Sua conta foi criada com sucesso.",
       });
-      
+
       // Reset form
       setEmail("");
       setPassword("");
@@ -48,7 +46,7 @@ const LoginModal = ({ open, onOpenChange }: LoginModalProps) => {
             {isLogin ? "Entrar" : "Criar Conta"}
           </DialogTitle>
         </DialogHeader>
-        
+
         <form onSubmit={handleSubmit} className="space-y-4 mt-4">
           {!isLogin && (
             <div className="space-y-2">
@@ -66,7 +64,7 @@ const LoginModal = ({ open, onOpenChange }: LoginModalProps) => {
               />
             </div>
           )}
-          
+
           <div className="space-y-2">
             <Label htmlFor="email" className="text-sm font-medium text-foreground">
               E-mail
@@ -81,7 +79,7 @@ const LoginModal = ({ open, onOpenChange }: LoginModalProps) => {
               className="link-input"
             />
           </div>
-          
+
           <div className="space-y-2">
             <Label htmlFor="password" className="text-sm font-medium text-foreground">
               Senha
@@ -96,34 +94,22 @@ const LoginModal = ({ open, onOpenChange }: LoginModalProps) => {
               className="link-input"
             />
           </div>
-          
-          <Button 
-            type="submit" 
-            className="w-full"
-            disabled={isLoading}
-          >
-            {isLoading 
-              ? "Processando..." 
-              : isLogin 
-                ? "Entrar" 
-                : "Criar Conta"
-            }
+
+          <Button type="submit" className="w-full" disabled={isLoading}>
+            {isLoading ? "Processando..." : isLogin ? "Entrar" : "Criar Conta"}
           </Button>
         </form>
-        
+
         <div className="mt-6 text-center">
           <button
             type="button"
             onClick={() => setIsLogin(!isLogin)}
             className="text-sm text-muted-foreground hover:text-foreground transition-colors"
           >
-            {isLogin 
-              ? "Não tem uma conta? Criar conta" 
-              : "Já tem uma conta? Entrar"
-            }
+            {isLogin ? "Não tem uma conta? Criar conta" : "Já tem uma conta? Entrar"}
           </button>
         </div>
-        
+
         {isLogin && (
           <div className="mt-4 text-center">
             <button

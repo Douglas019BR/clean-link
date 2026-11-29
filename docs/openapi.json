@@ -1,0 +1,195 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "LinkShort API",
+    "version": "1.0.0",
+    "description": "Contract implemented by the LinkShort backend. The frontend reads VITE_API_URL (default http://localhost:8000); set VITE_PUBLIC_URL when the public redirect host differs from the API host. Enable CORS for the frontend origin or serve both from the same origin; allow the Idempotency-Key request header when CORS is used."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8000",
+      "description": "Local development server"
+    }
+  ],
+  "tags": [{ "name": "Links", "description": "Create and resolve short links" }],
+  "paths": {
+    "/api/links": {
+      "post": {
+        "tags": ["Links"],
+        "summary": "Create a short link",
+        "operationId": "createLink",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Client-generated key so retries do not create duplicate links.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateLinkRequest" },
+              "examples": {
+                "automaticCode": {
+                  "summary": "Automatic code",
+                  "value": { "url": "https://example.com/a/very/long/path" }
+                },
+                "customAlias": {
+                  "summary": "Custom alias",
+                  "value": {
+                    "url": "https://example.com",
+                    "alias": "my-link"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Short link created.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Link" },
+                "example": {
+                  "code": "x001",
+                  "shortUrl": "https://sho.rt/x001",
+                  "url": "https://example.com/a/very/long/path"
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/{code}": {
+      "get": {
+        "tags": ["Links"],
+        "summary": "Resolve a short link",
+        "operationId": "resolveLink",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{3,32}$"
+            },
+            "example": "x001"
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirect to the original URL.",
+            "headers": {
+              "Location": {
+                "description": "Original long URL.",
+                "schema": { "type": "string", "format": "uri" }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CreateLinkRequest": {
+        "type": "object",
+        "required": ["url"],
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Long URL to shorten. The frontend normalizes http/https before sending.",
+            "example": "https://example.com/a/very/long/path"
+          },
+          "alias": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{3,32}$",
+            "description": "Optional custom code. Must be unique and must not be a reserved alias (api, api-docs, assets).",
+            "example": "my-link"
+          }
+        }
+      },
+      "Link": {
+        "type": "object",
+        "required": ["code"],
+        "properties": {
+          "code": { "type": "string", "example": "x001" },
+          "shortUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Optional. If omitted, the frontend builds it from VITE_PUBLIC_URL and code.",
+            "example": "https://sho.rt/x001"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Optional. If omitted, the frontend keeps the URL it submitted.",
+            "example": "https://example.com"
+          },
+          "clicks": { "type": "integer", "minimum": 0 },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": ["detail"],
+        "properties": {
+          "detail": {
+            "type": "string",
+            "example": "Alias already in use"
+          },
+          "message": { "type": "string" }
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Invalid URL or alias.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" },
+            "example": { "detail": "A valid http(s) url is required" }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "The alias is already in use.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" },
+            "example": { "detail": "Alias already in use" }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "No link exists for this code.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" },
+            "example": { "detail": "Not found" }
+          }
+        }
+      },
+      "ServerError": {
+        "description": "Unexpected server error.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
+      }
+    }
+  }
+}

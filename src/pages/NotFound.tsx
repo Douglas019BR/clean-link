@@ -17,10 +17,7 @@ const NotFound = () => {
         <p className="text-lg text-muted-foreground max-w-md mx-auto">
           A página que você está procurando não existe ou foi removida.
         </p>
-        <Button 
-          onClick={() => window.location.href = "/"}
-          className="mt-6"
-        >
+        <Button onClick={() => (window.location.href = "/")} className="mt-6">
           Voltar ao início
         </Button>
       </div>

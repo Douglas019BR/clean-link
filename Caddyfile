@@ -1,0 +1,63 @@
+{$DOMAIN:localhost} {
+  root * /srv
+  encode zstd gzip
+
+  header {
+    X-Content-Type-Options nosniff
+    X-Frame-Options DENY
+    Referrer-Policy strict-origin-when-cross-origin
+    -Server
+  }
+
+  request_body {
+    max_size 1MB
+  }
+
+  @api {
+    path_regexp ^/api(/|$)
+  }
+
+  handle @api {
+    reverse_proxy backend:8000
+  }
+
+  handle /api-docs {
+    try_files {path} /index.html
+    file_server
+  }
+
+  handle /api-docs/* {
+    try_files {path} /index.html
+    file_server
+  }
+
+  @short {
+    path_regexp short ^/[A-Za-z0-9_-]{3,32}$
+    not path /api-docs /api-docs/*
+    not path /assets/*
+  }
+
+  handle @short {
+    reverse_proxy backend:8000
+  }
+
+  handle {
+    try_files {path} {path}/ /index.html
+    file_server
+  }
+
+  log {
+    output stdout
+    format filter {
+      request delete
+      bytes_read delete
+      resp_headers delete
+      wrap json {
+        time_format rfc3339
+      }
+    }
+  }
+
+  log_append method {http.request.method}
+  log_append path {http.request.uri.path}
+}

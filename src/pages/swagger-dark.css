@@ -1,0 +1,66 @@
+.swagger-dark .swagger-ui,
+.swagger-dark .swagger-ui .info,
+.swagger-dark .swagger-ui .scheme-container,
+.swagger-dark .swagger-ui .models {
+  background: #1e1e1e;
+}
+
+.swagger-dark .swagger-ui,
+.swagger-dark .swagger-ui .info .title,
+.swagger-dark .swagger-ui .info p,
+.swagger-dark .swagger-ui .info li,
+.swagger-dark .swagger-ui .info a,
+.swagger-dark .swagger-ui .opblock .opblock-summary-description,
+.swagger-dark .swagger-ui .opblock-description-wrapper p,
+.swagger-dark .swagger-ui .response-col_description p,
+.swagger-dark .swagger-ui .model-title,
+.swagger-dark .swagger-ui .property-row .property-description,
+.swagger-dark .swagger-ui section h3,
+.swagger-dark .swagger-ui .responses-inner h4,
+.swagger-dark .swagger-ui .responses-inner h5,
+.swagger-dark .swagger-ui .opblock-tag {
+  color: #e0e0e0;
+}
+
+.swagger-dark .swagger-ui .opblock {
+  background: #2a2a2a;
+  border-color: #424242;
+}
+
+.swagger-dark .swagger-ui .opblock .opblock-summary {
+  border-color: #424242;
+}
+
+.swagger-dark .swagger-ui .opblock .opblock-summary-path,
+.swagger-dark .swagger-ui .opblock .opblock-summary-path__deprecated {
+  color: #90caf9;
+}
+
+.swagger-dark .swagger-ui .model-box,
+.swagger-dark .swagger-ui .model,
+.swagger-dark .swagger-ui .model-container,
+.swagger-dark .swagger-ui .example,
+.swagger-dark .swagger-ui select,
+.swagger-dark .swagger-ui input,
+.swagger-dark .swagger-ui textarea,
+.swagger-dark .swagger-ui .highlight-code {
+  background: #2a2a2a;
+  color: #e0e0e0;
+  border-color: #616161;
+}
+
+.swagger-dark .swagger-ui .btn {
+  background: #1565c0;
+  color: #ffffff;
+}
+
+.swagger-dark .swagger-ui .parameter__name,
+.swagger-dark .swagger-ui .parameter__type,
+.swagger-dark .swagger-ui .parameter__in,
+.swagger-dark .swagger-ui .model-title,
+.swagger-dark .swagger-ui table thead tr th,
+.swagger-dark .swagger-ui table tbody tr td,
+.swagger-dark .swagger-ui .response-col_status,
+.swagger-dark .swagger-ui .opblock .opblock-section-header h4 {
+  color: #e0e0e0 !important;
+}
