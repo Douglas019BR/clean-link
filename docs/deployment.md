@@ -8,6 +8,8 @@
 
 `VITE_API_URL=/` (the default) means same-origin requests; `VITE_PUBLIC_URL=` uses the current origin for short links. These are build-time values passed to the Docker build, so rebuild after changing them. `DOMAIN` is read by Caddy at runtime.
 
+For local development with `npm run mock:backend`, set `VITE_API_URL=http://localhost:8000` and `VITE_PUBLIC_URL=http://localhost:8000`; the mock listens on port 8000 by default and can be changed with `PORT`. If the frontend and backend are on different origins, allow CORS for the frontend origin and include `Idempotency-Key` in `Access-Control-Allow-Headers`.
+
 ## Logs
 
 - Caddy emits JSON logs to stdout; Compose rotates files at 10 MB with three retained files.
@@ -29,5 +31,5 @@
 ## SQL injection
 
 - The frontend cannot prevent it. The backend must use parameterized queries or an ORM, never string-concatenated SQL.
-- Validate aliases with `^[A-Za-z0-9_-]{3,32}$`, enforce uniqueness, and use a least-privilege database account.
+- Validate aliases with `^[A-Za-z0-9_-]{3,32}$`, reject reserved aliases (`api`, `api-docs`, `assets`), enforce uniqueness, and use a least-privilege database account.
 - Keep the database outside the static web root, back it up, and never serve its files.

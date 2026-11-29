@@ -48,6 +48,17 @@ describe("recent links history", () => {
     expect(readRecentLinks(storage)).toEqual([]);
   });
 
+  it("distinguishes code-less links by short URL", () => {
+    saveRecentLink({ code: "", shortUrl: "https://sho.rt/one" }, storage);
+    saveRecentLink({ code: "", shortUrl: "https://sho.rt/two" }, storage);
+    expect(readRecentLinks(storage).map((item) => item.shortUrl)).toEqual([
+      "https://sho.rt/two",
+      "https://sho.rt/one",
+    ]);
+    saveRecentLink({ code: "", shortUrl: "https://sho.rt/one" }, storage);
+    expect(readRecentLinks(storage)).toHaveLength(2);
+  });
+
   it("clears the history", () => {
     saveRecentLink(entry("one", "url"), storage);
     expect(clearRecentLinks(storage)).toBe(true);

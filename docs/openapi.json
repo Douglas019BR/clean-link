@@ -3,7 +3,7 @@
   "info": {
     "title": "LinkShort API",
     "version": "1.0.0",
-    "description": "Contract implemented by the LinkShort backend. The frontend reads VITE_API_URL (default http://localhost:8000); set VITE_PUBLIC_URL when the public redirect host differs from the API host. Enable CORS for the frontend origin or serve both from the same origin."
+    "description": "Contract implemented by the LinkShort backend. The frontend reads VITE_API_URL (default http://localhost:8000); set VITE_PUBLIC_URL when the public redirect host differs from the API host. Enable CORS for the frontend origin or serve both from the same origin; allow the Idempotency-Key request header when CORS is used."
   },
   "servers": [
     {
@@ -116,7 +116,7 @@
           "alias": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{3,32}$",
-            "description": "Optional custom code. Must be unique.",
+            "description": "Optional custom code. Must be unique and must not be a reserved alias (api, api-docs, assets).",
             "example": "my-link"
           }
         }

@@ -1,4 +1,5 @@
 const ALLOWED_PROTOCOLS = ["http:", "https:"];
+export const RESERVED_ALIASES = new Set(["api", "api-docs", "assets"]);
 const OCTET = "(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)";
 const IPV4 = new RegExp(`^${OCTET}(?:\\.${OCTET}){3}$`);
 const DOMAIN_LABEL = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
@@ -40,7 +41,9 @@ export function isValidAlias(value: unknown): boolean {
   if (value === undefined || value === null) return true;
   if (typeof value !== "string") return false;
   const trimmed = value.trim();
-  return trimmed === "" || /^[A-Za-z0-9_-]{3,32}$/.test(trimmed);
+  return (
+    trimmed === "" || (/^[A-Za-z0-9_-]{3,32}$/.test(trimmed) && !RESERVED_ALIASES.has(trimmed))
+  );
 }
 
 export function buildShortUrl(base?: string, code?: string): string {

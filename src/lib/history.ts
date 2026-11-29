@@ -6,21 +6,31 @@ export interface RecentLink {
   shortUrl: string;
 }
 
+function resolveStorage(storage?: Storage): Storage | undefined {
+  if (storage) return storage;
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
+function identity(entry: RecentLink): string {
+  return entry.code || entry.shortUrl;
+}
+
 function isEntry(entry: unknown): entry is RecentLink {
   if (entry === null || typeof entry !== "object") return false;
   const item = entry as RecentLink;
   return (
-    typeof item.code === "string" &&
-    typeof item.shortUrl === "string" &&
-    Boolean(item.code || item.shortUrl)
+    typeof item.code === "string" && typeof item.shortUrl === "string" && Boolean(identity(item))
   );
 }
 
-export function readRecentLinks(
-  storage: Storage | undefined = globalThis.localStorage,
-): RecentLink[] {
+export function readRecentLinks(storage?: Storage): RecentLink[] {
+  const target = resolveStorage(storage);
   try {
-    const raw = storage?.getItem(RECENT_LINKS_KEY);
+    const raw = target?.getItem(RECENT_LINKS_KEY);
     const parsed = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed) ? parsed.filter(isEntry).slice(0, MAX_ITEMS) : [];
   } catch {
@@ -28,26 +38,28 @@ export function readRecentLinks(
   }
 }
 
-export function saveRecentLink(
-  entry: RecentLink,
-  storage: Storage | undefined = globalThis.localStorage,
-): RecentLink[] {
-  const current = readRecentLinks(storage);
+export function saveRecentLink(entry: RecentLink, storage?: Storage): RecentLink[] {
+  const target = resolveStorage(storage);
+  const current = readRecentLinks(target);
   if (!isEntry(entry)) return current;
 
-  const next = [entry, ...current.filter((item) => item.code !== entry.code)].slice(0, MAX_ITEMS);
+  const next = [entry, ...current.filter((item) => identity(item) !== identity(entry))].slice(
+    0,
+    MAX_ITEMS,
+  );
 
   try {
-    storage?.setItem(RECENT_LINKS_KEY, JSON.stringify(next));
+    target?.setItem(RECENT_LINKS_KEY, JSON.stringify(next));
   } catch {
     return next;
   }
   return next;
 }
 
-export function clearRecentLinks(storage: Storage | undefined = globalThis.localStorage): boolean {
+export function clearRecentLinks(storage?: Storage): boolean {
+  const target = resolveStorage(storage);
   try {
-    storage?.removeItem(RECENT_LINKS_KEY);
+    target?.removeItem(RECENT_LINKS_KEY);
     return true;
   } catch {
     return false;

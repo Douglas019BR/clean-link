@@ -1,12 +1,28 @@
 import { createServer } from "node:http";
 
+const RESERVED_ALIASES = new Set(["api", "api-docs", "assets"]);
+const ALIAS_PATTERN = /^[A-Za-z0-9_-]{3,32}$/;
+
+function normalizeTarget(value) {
+  if (typeof value !== "string" || /[\u0000-\u001f\u007f]/.test(value)) {
+    return null;
+  }
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
 export function createMockBackend() {
   const links = new Map();
   let nextId = 1;
 
   const server = createServer((req, res) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Idempotency-Key");
     res.setHeader("Access-Control-Allow-Methods", "POST, GET, OPTIONS");
 
     if (req.method === "OPTIONS") {
@@ -37,25 +53,42 @@ export function createMockBackend() {
           body = {};
         }
 
-        const url = body?.url;
-        const alias = body?.alias;
-        if (typeof url !== "string" || !/^https?:\/\//.test(url)) {
+        const target = normalizeTarget(body?.url);
+        if (!target) {
           res.writeHead(400, { "Content-Type": "application/json" });
           res.end(JSON.stringify({ detail: "A valid http(s) url is required" }));
           return;
         }
 
-        const code = alias || `x${String(nextId).padStart(3, "0")}`;
+        const alias = body?.alias;
+        if (alias !== undefined && alias !== "") {
+          if (
+            typeof alias !== "string" ||
+            !ALIAS_PATTERN.test(alias) ||
+            RESERVED_ALIASES.has(alias)
+          ) {
+            res.writeHead(400, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ detail: "Invalid alias" }));
+            return;
+          }
+        }
+
+        let code = alias && alias !== "" ? alias : `x${String(nextId++).padStart(3, "0")}`;
+        if (!alias || alias === "") {
+          while (links.has(code)) {
+            code = `x${String(nextId++).padStart(3, "0")}`;
+          }
+        }
+
         if (links.has(code)) {
           res.writeHead(409, { "Content-Type": "application/json" });
           res.end(JSON.stringify({ detail: "Alias already in use" }));
           return;
         }
 
-        nextId += 1;
-        links.set(code, url);
+        links.set(code, target);
         res.writeHead(201, { "Content-Type": "application/json" });
-        res.end(JSON.stringify({ code, url }));
+        res.end(JSON.stringify({ code, url: target }));
       });
       return;
     }
@@ -82,9 +115,9 @@ export function createMockBackend() {
 const isMain = process.argv[1] && import.meta.url === `file://${process.argv[1]}`;
 
 if (isMain) {
-  const port = Number(process.env.PORT || 4317);
+  const port = Number(process.env.PORT || 8000);
   const { server } = createMockBackend();
-  server.listen(port, "127.0.0.1", () => {
+  server.listen(port, process.env.HOST || "127.0.0.1", () => {
     console.log(`Mock backend listening on http://127.0.0.1:${port}`);
   });
 }

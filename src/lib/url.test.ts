@@ -54,6 +54,12 @@ describe("isValidAlias", () => {
     expect(isValidAlias("bad alias")).toBe(false);
     expect(isValidAlias(42)).toBe(false);
   });
+
+  it("rejects reserved aliases", () => {
+    expect(isValidAlias("api-docs")).toBe(false);
+    expect(isValidAlias("api")).toBe(false);
+    expect(isValidAlias("assets")).toBe(false);
+  });
 });
 
 describe("buildShortUrl", () => {

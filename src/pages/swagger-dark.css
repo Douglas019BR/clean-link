@@ -53,3 +53,14 @@
   background: #1565c0;
   color: #ffffff;
 }
+
+.swagger-dark .swagger-ui .parameter__name,
+.swagger-dark .swagger-ui .parameter__type,
+.swagger-dark .swagger-ui .parameter__in,
+.swagger-dark .swagger-ui .model-title,
+.swagger-dark .swagger-ui table thead tr th,
+.swagger-dark .swagger-ui table tbody tr td,
+.swagger-dark .swagger-ui .response-col_status,
+.swagger-dark .swagger-ui .opblock .opblock-section-header h4 {
+  color: #e0e0e0 !important;
+}

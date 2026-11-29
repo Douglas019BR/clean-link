@@ -97,11 +97,19 @@ describe("deployment configuration", () => {
     expect(config.API_URL).toBe("");
   });
 
-  it("defaults the public host to the current origin", async () => {
-    vi.stubEnv("VITE_API_URL", "");
+  it("defaults the public host to the current origin for same-origin APIs", async () => {
+    vi.stubEnv("VITE_API_URL", "/");
     vi.stubEnv("VITE_PUBLIC_URL", "");
     vi.resetModules();
     const config = await import("./api");
     expect(config.PUBLIC_URL).toBe(window.location.origin);
+  });
+
+  it("uses the absolute API host as the public fallback in development", async () => {
+    vi.stubEnv("VITE_API_URL", "http://example.test:8000");
+    vi.stubEnv("VITE_PUBLIC_URL", "");
+    vi.resetModules();
+    const config = await import("./api");
+    expect(config.PUBLIC_URL).toBe("http://example.test:8000");
   });
 });

@@ -33,6 +33,7 @@ const LinkShortener = () => {
   useEffect(() => {
     const sync = (event: StorageEvent) => {
       if (event.key === null || event.key === RECENT_LINKS_KEY) {
+        generationRef.current += 1;
         setLinks(readRecentLinks());
       }
     };

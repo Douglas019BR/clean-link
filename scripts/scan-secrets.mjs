@@ -6,6 +6,8 @@ const skippedDirs = new Set([".git", "dist", "node_modules", "coverage"]);
 const scannedExtensions = new Set([
   ".js",
   ".jsx",
+  ".ts",
+  ".tsx",
   ".mjs",
   ".cjs",
   ".json",
@@ -56,13 +58,11 @@ function collect(dir) {
 const findings = [];
 for (const file of collect(root)) {
   const content = readFileSync(file, "utf8");
-  const lines = content.split("\n");
   for (const { name, pattern } of rules) {
-    for (const [index, line] of lines.entries()) {
-      pattern.lastIndex = 0;
-      if (pattern.test(line)) {
-        findings.push(`${relative(root, file)}:${index + 1} ${name}`);
-      }
+    pattern.lastIndex = 0;
+    for (const match of content.matchAll(pattern)) {
+      const line = content.slice(0, match.index).split("\n").length;
+      findings.push(`${relative(root, file)}:${line} ${name}`);
     }
   }
 }

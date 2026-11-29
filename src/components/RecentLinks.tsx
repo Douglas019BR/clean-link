@@ -23,7 +23,7 @@ const RecentLinks = ({ links, onClear }: RecentLinksProps) => {
         {links.map((item) => {
           const href = safeHref(item.shortUrl);
           return (
-            <li key={item.code} className="flex items-center gap-2">
+            <li key={item.code || item.shortUrl} className="flex items-center gap-2">
               <span className="flex-1 truncate text-sm text-foreground">{item.shortUrl}</span>
               {href && (
                 <a

@@ -48,8 +48,16 @@
 
   log {
     output stdout
-    format json {
-      time_format rfc3339
+    format filter {
+      request delete
+      bytes_read delete
+      resp_headers delete
+      wrap json {
+        time_format rfc3339
+      }
     }
   }
+
+  log_append method {http.request.method}
+  log_append path {http.request.uri.path}
 }

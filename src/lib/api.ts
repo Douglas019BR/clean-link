@@ -9,6 +9,7 @@ const configuredPublic = (import.meta.env.VITE_PUBLIC_URL || "").trim().replace(
 
 export const PUBLIC_URL =
   configuredPublic ||
+  API_URL ||
   (typeof window !== "undefined" ? window.location.origin : "http://localhost:8000");
 
 export interface ShortenRequest {
