@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { ThemeProvider } from "next-themes";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import App from "../App";
@@ -24,7 +24,7 @@ describe("shorten flow against a real local backend", () => {
   });
 
   it("shortens a URL and redirects through the generated code", async () => {
-    const { container } = render(
+    render(
       <ThemeProvider attribute="class">
         <App />
       </ThemeProvider>,
@@ -33,13 +33,11 @@ describe("shorten flow against a real local backend", () => {
     fireEvent.change(screen.getByLabelText("URL longa"), {
       target: { value: "example.com/a/very/long/path" },
     });
-    fireEvent.click(container.querySelector(".send-button") as Element);
+    fireEvent.click(screen.getByRole("button", { name: /encurtar link/i }));
 
-    await waitFor(() =>
-      expect(screen.getAllByText(/https:\/\/sho\.rt\/x\d+/).length).toBeGreaterThan(0),
-    );
-    const shortUrl = screen.getAllByText(/https:\/\/sho\.rt\/x\d+/)[0];
-    const code = shortUrl.textContent?.split("/").pop() as string;
+    const input = await screen.findByLabelText("Link encurtado");
+    const shortUrl = (input as HTMLInputElement).value;
+    const code = shortUrl.split("/").pop() as string;
     const original = "https://example.com/a/very/long/path";
 
     expect(backend.links.get(code)).toBe(original);
