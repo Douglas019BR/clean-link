@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { ThemeProvider } from "next-themes";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import spec from "../../docs/openapi.json";
 import { API_URL } from "@/lib/api";
@@ -18,12 +19,15 @@ describe("ApiDocs", () => {
   it("renders the OpenAPI specification", () => {
     render(
       <ThemeProvider attribute="class">
-        <ApiDocs />
+        <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <ApiDocs />
+        </MemoryRouter>
       </ThemeProvider>,
     );
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("API reference");
     expect(screen.getByTestId("swagger")).toHaveTextContent("LinkShort API");
     expect(screen.getByTestId("swagger")).toHaveTextContent(API_URL);
+    expect(screen.getByRole("link", { name: "Início" })).toHaveAttribute("href", "/");
   });
 
   it("documents the create and resolve endpoints", () => {
