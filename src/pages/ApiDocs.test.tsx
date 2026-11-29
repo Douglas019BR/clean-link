@@ -19,7 +19,7 @@ describe("ApiDocs", () => {
   it("renders the OpenAPI specification", () => {
     render(
       <ThemeProvider attribute="class">
-        <MemoryRouter>
+        <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <ApiDocs />
         </MemoryRouter>
       </ThemeProvider>,

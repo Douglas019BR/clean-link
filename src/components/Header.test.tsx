@@ -7,7 +7,7 @@ import Header from "./Header";
 function renderHeader() {
   return render(
     <ThemeProvider attribute="class" storageKey="linkshort-theme">
-      <MemoryRouter>
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <Header onProfileClick={vi.fn()} onPlansClick={vi.fn()} />
       </MemoryRouter>
     </ThemeProvider>,

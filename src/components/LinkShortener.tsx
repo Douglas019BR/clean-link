@@ -2,7 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { Copy, Link, QrCode, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import QRCode from "qrcode";
 import { toast } from "@/hooks/use-toast";
 import RecentLinks from "./RecentLinks";
@@ -106,11 +112,19 @@ const LinkShortener = () => {
       current = await shorten();
       if (!current) return;
     }
-    setResult({
-      ...current,
-      qrCode: current.qrCode || (await makeQrCode(current.shortUrl as string)),
-    });
-    setQrOpen(true);
+    try {
+      setResult({
+        ...current,
+        qrCode: current.qrCode || (await makeQrCode(current.shortUrl as string)),
+      });
+      setQrOpen(true);
+    } catch {
+      toast({
+        title: "Não foi possível gerar o QR Code",
+        description: "Tente novamente.",
+        variant: "destructive",
+      });
+    }
   }
 
   function handleClear() {
@@ -170,7 +184,11 @@ const LinkShortener = () => {
         )}
 
         <div className="flex flex-wrap justify-center gap-3">
-          <Button type="button" onClick={() => void shorten()} disabled={isProcessing}>
+          <Button
+            type="button"
+            onClick={() => void shorten()}
+            disabled={isProcessing || Boolean(result?.shortUrl)}
+          >
             <Link className="w-4 h-4 mr-2" />
             Encurtar Link
           </Button>
@@ -196,6 +214,7 @@ const LinkShortener = () => {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Link encurtado e QR Code</DialogTitle>
+            <DialogDescription>Copie o link encurtado ou baixe o QR Code.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="flex gap-2">
