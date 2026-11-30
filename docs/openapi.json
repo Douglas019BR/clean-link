@@ -176,7 +176,7 @@
           "alias": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{3,32}$",
-            "description": "Optional custom code. Must be unique and must not be a reserved alias (api, api-docs, assets).",
+            "description": "Optional custom code. Must be unique and must not be a reserved alias (api, api-docs, assets, health).",
             "example": "my-link"
           }
         }

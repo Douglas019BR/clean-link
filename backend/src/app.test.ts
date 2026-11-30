@@ -70,6 +70,52 @@ describe("link API", () => {
     expect(second.json().code).toBe(first.json().code);
   });
 
+  it("returns the original link for a repeated idempotency key with a custom alias", async () => {
+    const headers = { "idempotency-key": "alias-key" };
+    const payload = { url: "https://example.com", alias: "fixed-alias" };
+    const first = await app.inject({ method: "POST", url: "/api/links", headers, payload });
+    const second = await app.inject({ method: "POST", url: "/api/links", headers, payload });
+    expect(first.statusCode).toBe(201);
+    expect(second.statusCode).toBe(200);
+    expect(second.json().code).toBe("fixed-alias");
+  });
+
+  it("rejects an oversized idempotency key", async () => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/links",
+      headers: { "idempotency-key": "k".repeat(300) },
+      payload: { url: "https://example.com" },
+    });
+    expect(response.statusCode).toBe(400);
+  });
+
+  it("limits requests per forwarded IP behind a proxy", async () => {
+    const limited = await createApp(new MemoryStore(), { rateLimitMax: 2 });
+    const payload = { url: "https://example.com" };
+    const fromA = { "x-forwarded-for": "1.1.1.1" };
+    const fromB = { "x-forwarded-for": "2.2.2.2" };
+
+    expect(
+      (await limited.inject({ method: "POST", url: "/api/links", headers: fromA, payload }))
+        .statusCode,
+    ).toBe(201);
+    expect(
+      (await limited.inject({ method: "POST", url: "/api/links", headers: fromA, payload }))
+        .statusCode,
+    ).toBe(201);
+    expect(
+      (await limited.inject({ method: "POST", url: "/api/links", headers: fromA, payload }))
+        .statusCode,
+    ).toBe(429);
+    expect(
+      (await limited.inject({ method: "POST", url: "/api/links", headers: fromB, payload }))
+        .statusCode,
+    ).toBe(201);
+
+    await limited.close();
+  });
+
   it("allows Idempotency-Key in the CORS preflight", async () => {
     const response = await app.inject({
       method: "OPTIONS",

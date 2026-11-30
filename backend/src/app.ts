@@ -28,7 +28,11 @@ function toLinkResponse(record: LinkRecord, publicUrl: string) {
 }
 
 export async function createApp(store: Store, options: AppOptions = {}): Promise<FastifyInstance> {
-  const app = Fastify({ logger: false, bodyLimit: 1024 * 1024 });
+  const app = Fastify({
+    logger: false,
+    bodyLimit: 1024 * 1024,
+    trustProxy: true,
+  });
 
   await app.register(cors, {
     origin: options.corsOrigin || "*",
@@ -39,7 +43,10 @@ export async function createApp(store: Store, options: AppOptions = {}): Promise
   await app.register(rateLimit, {
     max: options.rateLimitMax ?? 60,
     timeWindow: options.rateLimitWindow || "1 minute",
-    errorResponseBuilder: () => ({ detail: "Too many requests" }),
+    errorResponseBuilder: () => ({
+      statusCode: 429,
+      detail: "Too many requests",
+    }),
   });
 
   app.addHook("onResponse", async (request, reply) => {
@@ -63,6 +70,18 @@ export async function createApp(store: Store, options: AppOptions = {}): Promise
       return reply.code(400).send({ detail: "A valid http(s) url is required" });
     }
 
+    const header = request.headers["idempotency-key"];
+    const idempotencyKey = typeof header === "string" ? header : null;
+    if (idempotencyKey && idempotencyKey.length > 255) {
+      return reply.code(400).send({ detail: "Idempotency-Key is too long" });
+    }
+    if (idempotencyKey) {
+      const existing = await store.findByIdempotencyKey(idempotencyKey);
+      if (existing) {
+        return reply.code(200).send(toLinkResponse(existing, options.publicUrl || ""));
+      }
+    }
+
     const requestedAlias = body?.alias;
     let code: string;
 
@@ -78,15 +97,6 @@ export async function createApp(store: Store, options: AppOptions = {}): Promise
       do {
         code = makeCode();
       } while (await store.findByCode(code));
-    }
-
-    const header = request.headers["idempotency-key"];
-    const idempotencyKey = typeof header === "string" ? header : null;
-    if (idempotencyKey) {
-      const existing = await store.findByIdempotencyKey(idempotencyKey);
-      if (existing) {
-        return reply.code(200).send(toLinkResponse(existing, options.publicUrl || ""));
-      }
     }
 
     const record = await store.create({

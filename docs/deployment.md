@@ -8,7 +8,7 @@
 
 ## Deploy
 
-1. Copy `.env.example` to `.env` and set `DOMAIN`, `POSTGRES_PASSWORD`, `POSTGRES_USER`, `POSTGRES_DB`, and optionally `PUBLIC_URL`, `CORS_ORIGIN`, `RATE_LIMIT_MAX`, `RATE_LIMIT_WINDOW`.
+1. Copy `.env.example` to `.env` and set `DOMAIN` and a strong `POSTGRES_PASSWORD`. Keep `POSTGRES_USER` / `POSTGRES_DB` as needed, and set `CORS_ORIGIN` to your frontend origin instead of `*` when the frontend is served from another origin. Optionally set `PUBLIC_URL`, `RATE_LIMIT_MAX` and `RATE_LIMIT_WINDOW`.
 2. Run `docker compose up -d --build`. The backend runs `CREATE TABLE IF NOT EXISTS` on startup, so no manual migration is needed.
 3. Point your DDNS record at the home server and forward only ports 80/443.
 
@@ -24,9 +24,9 @@ For local development, run a Postgres instance, set `DATABASE_URL` for the backe
 
 ## Rate limiting
 
-- The backend enforces a per-IP limit on all routes (default 60 requests/minute, configurable with `RATE_LIMIT_MAX` and `RATE_LIMIT_WINDOW`) and returns `429` with a JSON `detail` message.
+- The backend trusts Caddy's `X-Forwarded-For` header and enforces a per-client-IP limit on all routes (default 60 requests/minute, configurable with `RATE_LIMIT_MAX` and `RATE_LIMIT_WINDOW`), returning `429` with a JSON `detail` message.
 - Add a matching rule at Cloudflare for early rejection before traffic reaches the home server.
-- `Idempotency-Key` is stored in a unique Postgres column, so retries return the original link instead of creating duplicates.
+- `Idempotency-Key` is stored in a unique Postgres column (maximum 255 characters), so retries return the original link instead of creating duplicates.
 
 ## DDoS
 
@@ -38,4 +38,5 @@ For local development, run a Postgres instance, set `DATABASE_URL` for the backe
 
 - The backend uses parameterized queries via `pg`; it never concatenates user input into SQL.
 - Aliases are validated with `^[A-Za-z0-9_-]{3,32}$`, reserved aliases (`api`, `api-docs`, `assets`, `health`) are rejected, and the database enforces a primary key.
+- Short links may point to loopback or private addresses (e.g. `http://localhost`); add a deny-list in `normalizeUrl` if that is not acceptable for your deployment.
 - Use a least-privilege Postgres account, keep the database outside the static web root, and back it up regularly.
