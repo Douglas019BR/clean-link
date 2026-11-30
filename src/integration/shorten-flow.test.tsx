@@ -2,25 +2,28 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { ThemeProvider } from "next-themes";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import App from "../App";
-import { createMockBackend } from "../../scripts/mock-backend.mjs";
+import { createApp } from "../../backend/src/app";
+import { MemoryStore } from "../../backend/src/store";
 
 const PORT = 4317;
 
-describe("shorten flow against a real local backend", () => {
-  let backend: ReturnType<typeof createMockBackend>;
+describe("shorten flow against the real API", () => {
+  let store: MemoryStore;
+  let server: Awaited<ReturnType<typeof createApp>>;
 
   beforeAll(async () => {
-    backend = createMockBackend();
-    await new Promise<void>((resolve) => backend.server.listen(PORT, "127.0.0.1", resolve));
+    store = new MemoryStore();
+    server = await createApp(store, { publicUrl: "https://sho.rt" });
+    await server.listen({ port: PORT, host: "127.0.0.1" });
   });
 
   afterAll(async () => {
-    await new Promise<void>((resolve) => backend.server.close(resolve));
+    await server.close();
   });
 
   beforeEach(() => {
     window.localStorage.clear();
-    backend.reset();
+    store.clear();
   });
 
   it("shortens a URL and redirects through the generated code", async () => {
@@ -40,7 +43,7 @@ describe("shorten flow against a real local backend", () => {
     const code = shortUrl.split("/").pop() as string;
     const original = "https://example.com/a/very/long/path";
 
-    expect(backend.links.get(code)).toBe(original);
+    expect((await store.findByCode(code))?.url).toBe(original);
 
     const redirect = await fetch(`http://127.0.0.1:${PORT}/${code}`, {
       redirect: "manual",

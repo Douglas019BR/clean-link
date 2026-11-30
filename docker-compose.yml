@@ -1,10 +1,6 @@
 services:
   caddy:
-    build:
-      context: .
-      args:
-        VITE_API_URL: ${VITE_API_URL:-/}
-        VITE_PUBLIC_URL: ${VITE_PUBLIC_URL:-}
+    build: .
     restart: unless-stopped
     environment:
       DOMAIN: ${DOMAIN:-localhost}
@@ -23,15 +19,37 @@ services:
         max-file: "3"
 
   backend:
-    image: ${BACKEND_IMAGE:-linkshort-backend:latest}
+    build: ./backend
     restart: unless-stopped
     environment:
       PORT: 8000
+      DATABASE_URL: postgres://${POSTGRES_USER:-linkshort}:${POSTGRES_PASSWORD:-change-me}@postgres:5432/${POSTGRES_DB:-linkshort}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-60}
+      RATE_LIMIT_WINDOW: ${RATE_LIMIT_WINDOW:-1 minute}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging: *logging
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-linkshort}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      POSTGRES_DB: ${POSTGRES_DB:-linkshort}
     volumes:
-      - backend_data:/data
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-linkshort}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     logging: *logging
 
 volumes:
   caddy_data:
   caddy_config:
-  backend_data:
+  postgres_data:

@@ -32,7 +32,7 @@ describe("ApiDocs", () => {
 
   it("documents the create and resolve endpoints", () => {
     expect(spec.openapi).toBe("3.1.0");
-    expect(Object.keys(spec.paths)).toEqual(["/api/links", "/{code}"]);
+    expect(Object.keys(spec.paths)).toEqual(["/api/links", "/{code}", "/api/health"]);
     expect(spec.paths["/api/links"].post.operationId).toBe("createLink");
     expect(spec.paths["/{code}"].get.parameters[0].name).toBe("code");
   });
