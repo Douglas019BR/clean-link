@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "LinkShort API",
+    "title": "encurtalink API",
     "version": "1.0.0",
-    "description": "Contract implemented by the LinkShort TypeScript/Postgres backend. The frontend reads VITE_API_URL (defaults to same-origin via Caddy). Set PUBLIC_URL on the backend when the public redirect host differs from the API host. Enable CORS for the frontend origin or serve both from the same origin; allow the Idempotency-Key request header when CORS is used."
+    "description": "Contract implemented by the encurtalink TypeScript/Postgres backend. The frontend reads VITE_API_URL (defaults to same-origin via Caddy). Set PUBLIC_URL on the backend when the public redirect host differs from the API host. Enable CORS for the frontend origin or serve both from the same origin; allow the Idempotency-Key request header when CORS is used."
   },
   "servers": [
     {

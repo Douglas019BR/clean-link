@@ -13,7 +13,7 @@ const Footer = () => {
         {/* Footer content */}
         <div className="mt-6 text-center">
           <p className="text-sm text-muted-foreground">
-            © 2024 LinkShort. Todos os direitos reservados.
+            © 2024 encurtalink. Todos os direitos reservados.
           </p>
         </div>
       </div>

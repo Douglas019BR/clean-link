@@ -25,7 +25,7 @@ describe("ApiDocs", () => {
       </ThemeProvider>,
     );
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("API reference");
-    expect(screen.getByTestId("swagger")).toHaveTextContent("LinkShort API");
+    expect(screen.getByTestId("swagger")).toHaveTextContent("encurtalink API");
     expect(screen.getByTestId("swagger")).toHaveTextContent(API_URL);
     expect(screen.getByRole("link", { name: "Início" })).toHaveAttribute("href", "/");
   });
