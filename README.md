@@ -1,73 +1,116 @@
-# Welcome to your Lovable project
+# encurtalink
 
-## Project info
+Encurtador de links com QR Code. O projeto tem um frontend React/TypeScript e um backend real em TypeScript/Fastify com persistência em PostgreSQL.
 
-**URL**: https://lovable.dev/projects/4b5faf42-ca69-40bb-aa68-c275160da708
+## Funcionalidades
 
-## How can I edit this code?
+- Encurta URLs `http`/`https` com normalização e validação no cliente e no servidor.
+- Código automático ou alias personalizado (`3–32` caracteres, reservados `api`, `api-docs`, `assets`, `health` bloqueados).
+- QR Code real gerado no navegador, com cópia do link e download do QR.
+- Histórico de links recentes no navegador e tema claro/escuro persistente.
+- Página `/api-docs` com Swagger UI interativo a partir de `docs/openapi.json`.
+- Backend com idempotência (`Idempotency-Key`), rate limit por IP, CORS, `/api/health` e logs sanitizados.
 
-There are several ways of editing your application.
+## Arquitetura
 
-**Use Lovable**
+| Diretório / arquivo | Função |
+| --- | --- |
+| `src/` | Frontend Vite + React + TypeScript + Tailwind + shadcn-ui |
+| `backend/` | API Fastify + TypeScript + `pg` (consultas parametrizadas) |
+| `backend/db/` | Schema da tabela `links` e criação da role least-privilege |
+| `Caddyfile` | Serve o SPA, faz proxy de `/api/*` e `/{code}`, confia apenas em IPs do Cloudflare |
+| `docker-compose.yml` | Serviços `caddy`, `backend` e `postgres` |
+| `docs/openapi.json` | Contrato OpenAPI 3.1 |
+| `docs/deployment.md` | Guia de deploy e segurança |
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/4b5faf42-ca69-40bb-aa68-c275160da708) and start prompting.
+## Requisitos
 
-Changes made via Lovable will be committed automatically to this repo.
+Node.js 20+, npm e PostgreSQL 16 (ou Docker).
 
-**Use your preferred IDE**
+## Desenvolvimento local
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+```bash
+npm ci
 ```
 
-**Edit a file directly in GitHub**
+Inicie o PostgreSQL e inicialize o schema e a role da aplicação:
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+```bash
+docker run -d --name linkshort-postgres -p 127.0.0.1:55432:5432 \
+  -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=change-me -e POSTGRES_DB=linkshort \
+  postgres:16-alpine
 
-**Use GitHub Codespaces**
+docker exec -i linkshort-postgres psql -U postgres -d linkshort < backend/db/01-schema.sql
+docker exec -e POSTGRES_USER=postgres -e POSTGRES_DB=linkshort \
+  -e POSTGRES_APP_USER=linkshort_app -e POSTGRES_PASSWORD=change-me \
+  -i linkshort-postgres sh -s < backend/db/02-app-role.sh
+```
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+Rode o backend (usa `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`, ou `DATABASE_URL`):
 
-## What technologies are used for this project?
+```bash
+export PGHOST=127.0.0.1 PGPORT=55432 PGUSER=linkshort_app PGPASSWORD=change-me PGDATABASE=linkshort
+npm --prefix backend run dev
+```
 
-This project is built with:
+Em outro terminal, rode o frontend:
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+```bash
+VITE_API_URL=http://localhost:8000 VITE_PUBLIC_URL=http://localhost:8000 npm run dev
+```
 
-## How can I deploy this project?
+## Deploy no seu servidor
 
-Simply open [Lovable](https://lovable.dev/projects/4b5faf42-ca69-40bb-aa68-c275160da708) and click on Share -> Publish.
+```bash
+cp .env.example .env
+# edite DOMAIN e defina uma senha forte para POSTGRES_PASSWORD
+docker compose up -d --build
+```
 
-## Can I connect a custom domain to my Lovable project?
+O Caddy obtém TLS automaticamente e faz proxy para o backend; o backend conecta ao Postgres com a role `linkshort_app` (sem privilégios de superuser), e o volume `postgres_data` preserva os links. Detalhes de rate limiting, DDoS, Cloudflare e SQL injection em [docs/deployment.md](docs/deployment.md).
 
-Yes, you can!
+## Variáveis de ambiente
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+| Variável | Uso |
+| --- | --- |
+| `VITE_API_URL` | URL da API no build do frontend; `/` significa mesma origem |
+| `VITE_PUBLIC_URL` | Host público dos links curtos; vazio usa a origem do navegador |
+| `DOMAIN` | Domínio atendido pelo Caddy |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | Bootstrap do Postgres |
+| `POSTGRES_APP_USER` | Role least-privilege usada pelo backend |
+| `PGHOST` / `PGPORT` / `PGUSER` / `PGPASSWORD` / `PGDATABASE` | Conexão do backend (ou `DATABASE_URL`) |
+| `PUBLIC_URL` | Host público opcional no backend; se vazio, omite `shortUrl` |
+| `CORS_ORIGIN` | Origem permitida quando frontend e backend estão em origens distintas |
+| `RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW` | Limite por IP (padrão `60` por `1 minute`) |
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+## API
+
+Contrato completo em [docs/openapi.json](docs/openapi.json) e na rota `/api-docs`.
+
+```bash
+curl -X POST http://localhost:8000/api/links \
+  -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: minha-chave-unica' \
+  -d '{"url":"https://example.com","alias":"meu-link"}'
+
+curl -I http://localhost:8000/meu-link   # 302 -> https://example.com
+curl http://localhost:8000/api/health    # {"status":"ok"}
+```
+
+## Testes e qualidade
+
+```bash
+npm run check:all
+```
+
+Executa lint, Prettier, cspell, varredura de segredos, testes do frontend (Vitest + Testing Library) e do backend (Vitest + Fastify inject) e os builds de ambos.
+
+## Comandos úteis
+
+| Comando | Descrição |
+| --- | --- |
+| `npm run dev` | Frontend em modo desenvolvimento |
+| `npm --prefix backend run dev` | Backend em modo desenvolvimento |
+| `npm --prefix backend run migrate` | Cria a tabela `links` manualmente (admin) |
+| `npm run build` / `npm --prefix backend run build` | Build de produção |
+| `npm test` / `npm --prefix backend test` | Testes |
