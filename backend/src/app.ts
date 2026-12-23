@@ -17,6 +17,12 @@ interface AppOptions {
   rateLimitWindow?: string;
 }
 
+function matchesRequest(record: LinkRecord, url: string, alias?: string): boolean {
+  if (record.url !== url) return false;
+  if (alias && record.code !== alias) return false;
+  return true;
+}
+
 function toLinkResponse(record: LinkRecord, publicUrl: string) {
   return {
     code: record.code,
@@ -75,34 +81,35 @@ export async function createApp(store: Store, options: AppOptions = {}): Promise
     if (idempotencyKey && idempotencyKey.length > 255) {
       return reply.code(400).send({ detail: "Idempotency-Key is too long" });
     }
-    if (idempotencyKey) {
-      const existing = await store.findByIdempotencyKey(idempotencyKey);
-      if (existing) {
-        return reply.code(200).send(toLinkResponse(existing, options.publicUrl || ""));
-      }
-    }
-
     const requestedAlias = body?.alias;
     const hasAlias =
       requestedAlias !== undefined && requestedAlias !== null && requestedAlias !== "";
     if (hasAlias && !isValidAlias(requestedAlias)) {
       return reply.code(400).send({ detail: "Invalid alias" });
     }
+    const alias = hasAlias ? (requestedAlias as string).trim() : undefined;
 
-    const replay = async () => {
+    const resolveKey = async () => {
       if (!idempotencyKey) return undefined;
       const existing = await store.findByIdempotencyKey(idempotencyKey);
-      return existing
-        ? reply.code(200).send(toLinkResponse(existing, options.publicUrl || ""))
-        : undefined;
+      if (!existing) return undefined;
+      if (!matchesRequest(existing, url, alias)) {
+        return reply
+          .code(409)
+          .send({ detail: "Idempotency-Key already used for a different request" });
+      }
+      return reply.code(200).send(toLinkResponse(existing, options.publicUrl || ""));
     };
+
+    const initialReplay = await resolveKey();
+    if (initialReplay) return initialReplay;
 
     for (let attempt = 0; attempt < 5; attempt += 1) {
       let code: string;
       if (hasAlias) {
         code = (requestedAlias as string).trim();
         if (await store.findByCode(code)) {
-          return (await replay()) || reply.code(409).send({ detail: "Alias already in use" });
+          return (await resolveKey()) || reply.code(409).send({ detail: "Alias already in use" });
         }
       } else {
         do {
@@ -112,13 +119,18 @@ export async function createApp(store: Store, options: AppOptions = {}): Promise
 
       const result = await store.create({ code, url, idempotencyKey });
       if (result.status === "created" || result.status === "replayed") {
+        if (result.status === "replayed" && !matchesRequest(result.record, url, alias)) {
+          return reply
+            .code(409)
+            .send({ detail: "Idempotency-Key already used for a different request" });
+        }
         return reply
           .code(result.status === "replayed" ? 200 : 201)
           .send(toLinkResponse(result.record, options.publicUrl || ""));
       }
 
       if (hasAlias) {
-        return (await replay()) || reply.code(409).send({ detail: "Alias already in use" });
+        return (await resolveKey()) || reply.code(409).send({ detail: "Alias already in use" });
       }
     }
 

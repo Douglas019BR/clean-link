@@ -12,6 +12,10 @@
 2. Run `docker compose up -d --build`. The backend runs `CREATE TABLE IF NOT EXISTS` on startup, so no manual migration is needed.
 3. Point your DDNS record at the home server and forward only ports 80/443.
 
+On a fresh Postgres volume, `backend/db/01-schema.sql` creates the `links` table and `backend/db/02-app-role.sh` creates `POSTGRES_APP_USER` (a non-superuser login role) with only `SELECT`, `INSERT` and `UPDATE` on `links`. The backend connects as that app role; the `POSTGRES_USER` bootstrap superuser is never used by the application. For an existing volume, run `backend/db/01-schema.sql` and `backend/db/02-app-role.sh` manually once.
+
+There are no legacy short-code mappings to migrate: the previous implementation was an in-memory development mock with no persistent store, so Postgres is the first authoritative store. Keep the `postgres_data` volume when deploying updates so acknowledged links stay resolvable, and do not roll back to the mock image while Postgres is authoritative.
+
 `VITE_API_URL=/` (the default) means same-origin requests; `VITE_PUBLIC_URL=` uses the current origin for short links. These are frontend build-time values passed to the Docker build, so rebuild after changing them. `DOMAIN` is read by Caddy at runtime.
 
 A single `npm ci` at the root installs both frontend and backend dependencies through npm workspaces (`backend` is a workspace).

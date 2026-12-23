@@ -105,6 +105,26 @@ describe("link API", () => {
     expect(second.json().code).toBe("fixed-alias");
   });
 
+  it("does not return another request's link for a reused idempotency key", async () => {
+    const headers = { "idempotency-key": "shared-key" };
+    const first = await app.inject({
+      method: "POST",
+      url: "/api/links",
+      headers,
+      payload: { url: "https://example.com/first" },
+    });
+    expect(first.statusCode).toBe(201);
+
+    const second = await app.inject({
+      method: "POST",
+      url: "/api/links",
+      headers,
+      payload: { url: "https://example.com/second" },
+    });
+    expect(second.statusCode).toBe(409);
+    expect(second.json().detail).toContain("different request");
+  });
+
   it("rejects an oversized idempotency key", async () => {
     const response = await app.inject({
       method: "POST",
@@ -171,7 +191,7 @@ describe("link API", () => {
   it("returns 200 when the store resolves a concurrent replay", async () => {
     const record = {
       code: "abc123",
-      url: "https://example.com",
+      url: "https://example.com/",
       clicks: 0,
       createdAt: new Date().toISOString(),
     };

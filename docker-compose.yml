@@ -29,7 +29,7 @@ services:
       PORT: 8000
       PGHOST: postgres
       PGPORT: 5432
-      PGUSER: ${POSTGRES_USER:-linkshort}
+      PGUSER: ${POSTGRES_APP_USER:-linkshort_app}
       PGPASSWORD: ${POSTGRES_PASSWORD:-change-me}
       PGDATABASE: ${POSTGRES_DB:-linkshort}
       PUBLIC_URL: ${PUBLIC_URL:-}
@@ -45,13 +45,15 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-linkshort}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
       POSTGRES_DB: ${POSTGRES_DB:-linkshort}
+      POSTGRES_APP_USER: ${POSTGRES_APP_USER:-linkshort_app}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./backend/db:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-linkshort}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
       interval: 5s
       timeout: 5s
       retries: 10

@@ -13,7 +13,6 @@ const store = new PostgresStore(
         database: config.pgDatabase,
       },
 );
-await store.migrate();
 
 const app = await createApp(store, {
   publicUrl: config.publicUrl,
