@@ -12,10 +12,15 @@ export interface LinkRecord {
   idempotencyKey?: string | null;
 }
 
+export type CreateResult =
+  | { status: "created"; record: LinkRecord }
+  | { status: "replayed"; record: LinkRecord }
+  | { status: "code-conflict" };
+
 export interface Store {
   findByCode(code: string): Promise<LinkRecord | undefined>;
   findByIdempotencyKey(key: string): Promise<LinkRecord | undefined>;
-  create(link: NewLink): Promise<LinkRecord>;
+  create(link: NewLink): Promise<CreateResult>;
   incrementClicks(code: string): Promise<void>;
   close(): Promise<void>;
 }
@@ -31,7 +36,13 @@ export class MemoryStore implements Store {
     return [...this.links.values()].find((link) => link.idempotencyKey === key);
   }
 
-  async create(link: NewLink): Promise<LinkRecord> {
+  async create(link: NewLink): Promise<CreateResult> {
+    if (this.links.has(link.code)) return { status: "code-conflict" };
+    if (link.idempotencyKey) {
+      const existing = await this.findByIdempotencyKey(link.idempotencyKey);
+      if (existing) return { status: "replayed", record: existing };
+    }
+
     const record: LinkRecord = {
       code: link.code,
       url: link.url,
@@ -40,7 +51,7 @@ export class MemoryStore implements Store {
       idempotencyKey: link.idempotencyKey || null,
     };
     this.links.set(link.code, record);
-    return record;
+    return { status: "created", record };
   }
 
   async incrementClicks(code: string): Promise<void> {

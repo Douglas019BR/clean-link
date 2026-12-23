@@ -1,5 +1,5 @@
-import { Pool } from "pg";
-import type { LinkRecord, NewLink, Store } from "./store.js";
+import { Pool, type PoolConfig } from "pg";
+import type { CreateResult, LinkRecord, NewLink, Store } from "./store.js";
 
 interface LinkRow {
   code: string;
@@ -20,11 +20,23 @@ function toRecord(row: LinkRow): LinkRecord {
   };
 }
 
+function isUniqueViolation(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === "23505";
+}
+
 export class PostgresStore implements Store {
   private pool: Pool;
 
-  constructor(connectionString: string) {
-    this.pool = new Pool({ connectionString });
+  constructor(options: PoolConfig) {
+    this.pool = new Pool(options);
+    this.pool.on("error", (error) => {
+      console.log(
+        JSON.stringify({
+          event: "pool_error",
+          message: error instanceof Error ? error.message : "unknown",
+        }),
+      );
+    });
   }
 
   async migrate(): Promise<void> {
@@ -55,7 +67,7 @@ export class PostgresStore implements Store {
     return result.rows[0] ? toRecord(result.rows[0]) : undefined;
   }
 
-  async create(link: NewLink): Promise<LinkRecord> {
+  async create(link: NewLink): Promise<CreateResult> {
     try {
       const result = await this.pool.query<LinkRow>(
         `INSERT INTO links (code, url, idempotency_key)
@@ -63,17 +75,14 @@ export class PostgresStore implements Store {
          RETURNING code, url, clicks, created_at, idempotency_key`,
         [link.code, link.url, link.idempotencyKey || null],
       );
-      return toRecord(result.rows[0]);
+      return { status: "created", record: toRecord(result.rows[0]) };
     } catch (error) {
-      if (
-        link.idempotencyKey &&
-        typeof error === "object" &&
-        error !== null &&
-        "code" in error &&
-        error.code === "23505"
-      ) {
-        const existing = await this.findByIdempotencyKey(link.idempotencyKey);
-        if (existing) return existing;
+      if (isUniqueViolation(error)) {
+        if (link.idempotencyKey) {
+          const existing = await this.findByIdempotencyKey(link.idempotencyKey);
+          if (existing) return { status: "replayed", record: existing };
+        }
+        return { status: "code-conflict" };
       }
       throw error;
     }

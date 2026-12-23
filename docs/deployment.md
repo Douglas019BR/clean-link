@@ -14,7 +14,11 @@
 
 `VITE_API_URL=/` (the default) means same-origin requests; `VITE_PUBLIC_URL=` uses the current origin for short links. These are frontend build-time values passed to the Docker build, so rebuild after changing them. `DOMAIN` is read by Caddy at runtime.
 
-For local development, run a Postgres instance, set `DATABASE_URL` for the backend, start it with `npm --prefix backend run dev`, and set `VITE_API_URL=http://localhost:8000` / `VITE_PUBLIC_URL=http://localhost:8000` for the frontend. If frontend and backend are on different origins, set `CORS_ORIGIN` to the frontend origin; the backend already allows the `Idempotency-Key` header.
+A single `npm ci` at the root installs both frontend and backend dependencies through npm workspaces (`backend` is a workspace).
+
+For local development, run a Postgres instance, set `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` and `PGDATABASE` (or `DATABASE_URL`) for the backend, and start it with `npm --prefix backend run dev`. Set `VITE_API_URL=http://localhost:8000` and `VITE_PUBLIC_URL=http://localhost:8000` for the frontend. If frontend and backend are on different origins, set `CORS_ORIGIN` to the frontend origin; the backend already allows the `Idempotency-Key` header.
+
+`PUBLIC_URL` on the backend is optional. When omitted, the backend omits `shortUrl` from the response so the frontend builds an absolute link from its own origin.
 
 ## Logs
 
@@ -24,7 +28,7 @@ For local development, run a Postgres instance, set `DATABASE_URL` for the backe
 
 ## Rate limiting
 
-- The backend trusts Caddy's `X-Forwarded-For` header and enforces a per-client-IP limit on all routes (default 60 requests/minute, configurable with `RATE_LIMIT_MAX` and `RATE_LIMIT_WINDOW`), returning `429` with a JSON `detail` message.
+- Caddy trusts only Cloudflare's published IP ranges and forwards a sanitized client address; the backend enforces a per-client-IP limit on all routes (default 60 requests/minute, configurable with `RATE_LIMIT_MAX` and `RATE_LIMIT_WINDOW`), returning `429` with a JSON `detail` message.
 - Add a matching rule at Cloudflare for early rejection before traffic reaches the home server.
 - `Idempotency-Key` is stored in a unique Postgres column (maximum 255 characters), so retries return the original link instead of creating duplicates.
 

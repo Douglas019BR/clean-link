@@ -20,7 +20,7 @@ interface AppOptions {
 function toLinkResponse(record: LinkRecord, publicUrl: string) {
   return {
     code: record.code,
-    shortUrl: publicUrl ? `${publicUrl}/${record.code}` : `/${record.code}`,
+    ...(publicUrl ? { shortUrl: `${publicUrl}/${record.code}` } : {}),
     url: record.url,
     clicks: record.clicks,
     createdAt: record.createdAt,
@@ -83,28 +83,46 @@ export async function createApp(store: Store, options: AppOptions = {}): Promise
     }
 
     const requestedAlias = body?.alias;
-    let code: string;
-
-    if (requestedAlias !== undefined && requestedAlias !== "") {
-      if (!isValidAlias(requestedAlias)) {
-        return reply.code(400).send({ detail: "Invalid alias" });
-      }
-      code = requestedAlias.trim();
-      if (await store.findByCode(code)) {
-        return reply.code(409).send({ detail: "Alias already in use" });
-      }
-    } else {
-      do {
-        code = makeCode();
-      } while (await store.findByCode(code));
+    const hasAlias =
+      requestedAlias !== undefined && requestedAlias !== null && requestedAlias !== "";
+    if (hasAlias && !isValidAlias(requestedAlias)) {
+      return reply.code(400).send({ detail: "Invalid alias" });
     }
 
-    const record = await store.create({
-      code,
-      url,
-      idempotencyKey,
-    });
-    return reply.code(201).send(toLinkResponse(record, options.publicUrl || ""));
+    const replay = async () => {
+      if (!idempotencyKey) return undefined;
+      const existing = await store.findByIdempotencyKey(idempotencyKey);
+      return existing
+        ? reply.code(200).send(toLinkResponse(existing, options.publicUrl || ""))
+        : undefined;
+    };
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      let code: string;
+      if (hasAlias) {
+        code = (requestedAlias as string).trim();
+        if (await store.findByCode(code)) {
+          return (await replay()) || reply.code(409).send({ detail: "Alias already in use" });
+        }
+      } else {
+        do {
+          code = makeCode();
+        } while (await store.findByCode(code));
+      }
+
+      const result = await store.create({ code, url, idempotencyKey });
+      if (result.status === "created" || result.status === "replayed") {
+        return reply
+          .code(result.status === "replayed" ? 200 : 201)
+          .send(toLinkResponse(result.record, options.publicUrl || ""));
+      }
+
+      if (hasAlias) {
+        return (await replay()) || reply.code(409).send({ detail: "Alias already in use" });
+      }
+    }
+
+    return reply.code(503).send({ detail: "Could not allocate a code" });
   });
 
   app.get<{ Params: { code: string } }>("/:code", async (request, reply) => {

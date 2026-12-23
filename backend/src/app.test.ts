@@ -1,7 +1,32 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { createApp } from "./app.js";
-import { MemoryStore } from "./store.js";
+import { MemoryStore, type CreateResult, type NewLink } from "./store.js";
+
+class ScriptedStore extends MemoryStore {
+  private results: CreateResult[];
+
+  constructor(results: CreateResult[]) {
+    super();
+    this.results = results;
+  }
+
+  override async create(_link: NewLink): Promise<CreateResult> {
+    return this.results.shift() || { status: "code-conflict" };
+  }
+}
+
+class ConflictOnceStore extends MemoryStore {
+  private conflicts = 1;
+
+  override async create(link: NewLink): Promise<CreateResult> {
+    if (this.conflicts > 0) {
+      this.conflicts -= 1;
+      return { status: "code-conflict" };
+    }
+    return super.create(link);
+  }
+}
 
 describe("link API", () => {
   let store: MemoryStore;
@@ -129,5 +154,57 @@ describe("link API", () => {
     expect(response.headers["access-control-allow-headers"]?.toLowerCase()).toContain(
       "idempotency-key",
     );
+  });
+
+  it("omits shortUrl when no public base is configured", async () => {
+    const local = await createApp(new MemoryStore());
+    const response = await local.inject({
+      method: "POST",
+      url: "/api/links",
+      payload: { url: "https://example.com" },
+    });
+    expect(response.statusCode).toBe(201);
+    expect(response.json().shortUrl).toBeUndefined();
+    await local.close();
+  });
+
+  it("returns 200 when the store resolves a concurrent replay", async () => {
+    const record = {
+      code: "abc123",
+      url: "https://example.com",
+      clicks: 0,
+      createdAt: new Date().toISOString(),
+    };
+    const scripted = await createApp(new ScriptedStore([{ status: "replayed", record }]), {
+      publicUrl: "https://sho.rt",
+    });
+    const response = await scripted.inject({
+      method: "POST",
+      url: "/api/links",
+      payload: { url: "https://example.com" },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().code).toBe("abc123");
+    await scripted.close();
+  });
+
+  it("maps a custom-alias code conflict to 409 and retries generated codes", async () => {
+    const aliasApp = await createApp(new ScriptedStore([{ status: "code-conflict" }]));
+    const aliasResponse = await aliasApp.inject({
+      method: "POST",
+      url: "/api/links",
+      payload: { url: "https://example.com", alias: "my-alias" },
+    });
+    expect(aliasResponse.statusCode).toBe(409);
+    await aliasApp.close();
+
+    const autoApp = await createApp(new ConflictOnceStore());
+    const autoResponse = await autoApp.inject({
+      method: "POST",
+      url: "/api/links",
+      payload: { url: "https://example.com" },
+    });
+    expect(autoResponse.statusCode).toBe(201);
+    await autoApp.close();
   });
 });
