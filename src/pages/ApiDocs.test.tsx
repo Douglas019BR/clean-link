@@ -25,14 +25,14 @@ describe("ApiDocs", () => {
       </ThemeProvider>,
     );
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("API reference");
-    expect(screen.getByTestId("swagger")).toHaveTextContent("LinkShort API");
+    expect(screen.getByTestId("swagger")).toHaveTextContent("encurtalink API");
     expect(screen.getByTestId("swagger")).toHaveTextContent(API_URL);
     expect(screen.getByRole("link", { name: "Início" })).toHaveAttribute("href", "/");
   });
 
   it("documents the create and resolve endpoints", () => {
     expect(spec.openapi).toBe("3.1.0");
-    expect(Object.keys(spec.paths)).toEqual(["/api/links", "/{code}"]);
+    expect(Object.keys(spec.paths)).toEqual(["/api/links", "/{code}", "/api/health"]);
     expect(spec.paths["/api/links"].post.operationId).toBe("createLink");
     expect(spec.paths["/{code}"].get.parameters[0].name).toBe("code");
   });

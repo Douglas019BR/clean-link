@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "workspaces": [
+    "backend"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -11,12 +14,14 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:integration": "vitest run src/integration",
-    "mock:backend": "node scripts/mock-backend.mjs",
-    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"docs/**/*.json\" \"scripts/**/*.mjs\" \"*.{js,ts,json,html}\"",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"docs/**/*.json\" \"scripts/**/*.mjs\" \"*.{js,ts,json,html}\"",
-    "spellcheck": "cspell \"src/**/*.{ts,tsx,json}\" \"docs/**/*.json\" \"scripts/**/*.mjs\" \"*.{js,ts,json,html}\"",
+    "backend:dev": "npm --prefix backend run dev",
+    "backend:check": "npm --prefix backend run check",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"backend/src/**/*.ts\" \"docs/**/*.json\" \"scripts/**/*.mjs\" \"*.{js,ts,json,html}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"backend/src/**/*.ts\" \"docs/**/*.json\" \"scripts/**/*.mjs\" \"*.{js,ts,json,html}\"",
+    "spellcheck": "cspell \"src/**/*.{ts,tsx,json}\" \"backend/src/**/*.ts\" \"docs/**/*.json\" \"scripts/**/*.mjs\" \"*.{js,ts,json,html}\"",
     "scan:secrets": "node scripts/scan-secrets.mjs",
-    "check": "npm run lint && npm run format:check && npm run spellcheck && npm run scan:secrets && npm test && npm run build"
+    "check": "npm run lint && npm run format:check && npm run spellcheck && npm run scan:secrets && npm test && npm run build",
+    "check:all": "npm run check && npm run backend:check"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

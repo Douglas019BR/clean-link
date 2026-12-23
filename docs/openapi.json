@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "LinkShort API",
+    "title": "encurtalink API",
     "version": "1.0.0",
-    "description": "Contract implemented by the LinkShort backend. The frontend reads VITE_API_URL (default http://localhost:8000); set VITE_PUBLIC_URL when the public redirect host differs from the API host. Enable CORS for the frontend origin or serve both from the same origin; allow the Idempotency-Key request header when CORS is used."
+    "description": "Contract implemented by the encurtalink TypeScript/Postgres backend. The frontend reads VITE_API_URL (defaults to same-origin via Caddy). Set PUBLIC_URL on the backend when the public redirect host differs from the API host. Enable CORS for the frontend origin or serve both from the same origin; allow the Idempotency-Key request header when CORS is used."
   },
   "servers": [
     {
@@ -11,7 +11,12 @@
       "description": "Local development server"
     }
   ],
-  "tags": [{ "name": "Links", "description": "Create and resolve short links" }],
+  "tags": [
+    {
+      "name": "Links",
+      "description": "Create and resolve short links"
+    }
+  ],
   "paths": {
     "/api/links": {
       "post": {
@@ -24,18 +29,24 @@
             "in": "header",
             "required": false,
             "description": "Client-generated key so retries do not create duplicate links.",
-            "schema": { "type": "string" }
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/CreateLinkRequest" },
+              "schema": {
+                "$ref": "#/components/schemas/CreateLinkRequest"
+              },
               "examples": {
                 "automaticCode": {
                   "summary": "Automatic code",
-                  "value": { "url": "https://example.com/a/very/long/path" }
+                  "value": {
+                    "url": "https://example.com/a/very/long/path"
+                  }
                 },
                 "customAlias": {
                   "summary": "Custom alias",
@@ -53,7 +64,9 @@
             "description": "Short link created.",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Link" },
+                "schema": {
+                  "$ref": "#/components/schemas/Link"
+                },
                 "example": {
                   "code": "x001",
                   "shortUrl": "https://sho.rt/x001",
@@ -62,9 +75,25 @@
               }
             }
           },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "409": { "$ref": "#/components/responses/Conflict" },
-          "500": { "$ref": "#/components/responses/ServerError" }
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "200": {
+            "description": "Existing link returned for a repeated Idempotency-Key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Link"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -91,11 +120,42 @@
             "headers": {
               "Location": {
                 "description": "Original long URL.",
-                "schema": { "type": "string", "format": "uri" }
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
+                }
               }
             }
           },
-          "404": { "$ref": "#/components/responses/NotFound" }
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "tags": ["Links"],
+        "summary": "Health check",
+        "operationId": "healthCheck",
+        "responses": {
+          "200": {
+            "description": "Service is healthy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "example": "ok"
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     }
@@ -116,7 +176,7 @@
           "alias": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{3,32}$",
-            "description": "Optional custom code. Must be unique and must not be a reserved alias (api, api-docs, assets).",
+            "description": "Optional custom code. Must be unique and must not be a reserved alias (api, api-docs, assets, health).",
             "example": "my-link"
           }
         }
@@ -125,7 +185,10 @@
         "type": "object",
         "required": ["code"],
         "properties": {
-          "code": { "type": "string", "example": "x001" },
+          "code": {
+            "type": "string",
+            "example": "x001"
+          },
           "shortUrl": {
             "type": "string",
             "format": "uri",
@@ -138,8 +201,14 @@
             "description": "Optional. If omitted, the frontend keeps the URL it submitted.",
             "example": "https://example.com"
           },
-          "clicks": { "type": "integer", "minimum": 0 },
-          "createdAt": { "type": "string", "format": "date-time" }
+          "clicks": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
         }
       },
       "Error": {
@@ -150,7 +219,9 @@
             "type": "string",
             "example": "Alias already in use"
           },
-          "message": { "type": "string" }
+          "message": {
+            "type": "string"
+          }
         }
       }
     },
@@ -159,8 +230,12 @@
         "description": "Invalid URL or alias.",
         "content": {
           "application/json": {
-            "schema": { "$ref": "#/components/schemas/Error" },
-            "example": { "detail": "A valid http(s) url is required" }
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "detail": "A valid http(s) url is required"
+            }
           }
         }
       },
@@ -168,8 +243,12 @@
         "description": "The alias is already in use.",
         "content": {
           "application/json": {
-            "schema": { "$ref": "#/components/schemas/Error" },
-            "example": { "detail": "Alias already in use" }
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "detail": "Alias already in use"
+            }
           }
         }
       },
@@ -177,8 +256,12 @@
         "description": "No link exists for this code.",
         "content": {
           "application/json": {
-            "schema": { "$ref": "#/components/schemas/Error" },
-            "example": { "detail": "Not found" }
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "detail": "Not found"
+            }
           }
         }
       },
@@ -186,7 +269,9 @@
         "description": "Unexpected server error.",
         "content": {
           "application/json": {
-            "schema": { "$ref": "#/components/schemas/Error" }
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
           }
         }
       }
